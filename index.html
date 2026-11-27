@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VIRTUAL INTERIOR — 3D xona loyihalash</title>
+<style>
+:root{--bg:#0c1220;--panel:#151f31;--panel2:#1b2940;--line:#2b3b55;--text:#edf3fc;--muted:#9aabc2;--accent:#75b7ff;--accent2:#8b7cff;--danger:#ff6b75}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,Segoe UI,Arial,sans-serif}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:#10192a;gap:12px}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#69b5ff,#8b7cff);display:grid;place-items:center;font-size:20px}
+.brand strong{font-size:15px;letter-spacing:1.1px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit}button{border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--text);background:var(--panel2);cursor:pointer}button:hover{border-color:var(--accent);filter:brightness(1.1)}button.primary{background:linear-gradient(120deg,#397fc3,#6e65c8);border:0}button.warn{color:#ffb4ba}
+.layout{height:calc(100vh - 68px);min-height:600px;display:grid;grid-template-columns:260px minmax(300px,1fr) 290px}
+.sidebar{background:var(--panel);padding:16px;overflow:auto;border-right:1px solid var(--line)}.right{border-right:0;border-left:1px solid var(--line)}
+.section{margin-bottom:20px}.section-title{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:13px;margin-bottom:11px}
+.muted{color:var(--muted);font-size:11px;line-height:1.5}.catalog{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.catalog button{padding:11px 5px;display:flex;align-items:center;flex-direction:column;gap:7px;font-size:11px;background:#1b2940}.catalog .ico{font-size:24px}
+.canvas-wrap{position:relative;min-width:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 40%,#202f49,#0d1524 75%)}
+.toolbar{height:52px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);background:#111b2c}
+.toolgroup{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.toolgroup button{padding:7px 10px;font-size:11px}
+#viewport{position:relative;flex:1;min-height:350px}canvas{display:block;width:100%;height:100%;outline:none}
+.status{position:absolute;left:14px;bottom:12px;padding:8px 11px;border:1px solid #344660;border-radius:9px;background:#111b2cdd;color:#c8d6e8;font-size:11px;pointer-events:none}
+.tip{position:absolute;right:14px;bottom:12px;padding:8px 11px;border-radius:9px;background:#111b2cdd;color:#9eafc5;font-size:11px;pointer-events:none}
+.field{margin:10px 0}.field label{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;color:#cbd7e7;font-size:11px}.field input[type=number],.field select{width:100%;background:#0f1929;border:1px solid var(--line);color:var(--text);padding:9px;border-radius:8px;outline:none}
+.field input[type=color]{width:100%;height:34px;background:#0f1929;border:1px solid var(--line);border-radius:8px;padding:3px}
+.field input[type=range]{width:100%;accent-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.smallbtn{font-size:11px;padding:8px}.full{width:100%}.divider{height:1px;background:var(--line);margin:15px 0}
+#selectedTitle{font-weight:700;color:#fff}.empty-note{padding:12px;border:1px dashed #435570;border-radius:9px;color:var(--muted);font-size:11px;line-height:1.5}
+.pill{border-radius:30px;background:#203b5c;color:#a9d4ff;padding:4px 8px;font-size:10px}
+#objectList{display:grid;gap:6px}.object-row{display:flex;justify-content:space-between;align-items:center;padding:8px 9px;background:#101a2a;border:1px solid var(--line);border-radius:8px;font-size:11px;cursor:pointer}.object-row.active{border-color:var(--accent);background:#1c3550}
+.toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#173d34;border:1px solid #32765e;color:#c6ffe9;padding:9px 14px;border-radius:9px;display:none;z-index:5}
+@media(max-width:1000px){.layout{grid-template-columns:220px minmax(280px,1fr)}.right{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:15px;border-left:0;border-top:1px solid var(--line)}.canvas-wrap{min-height:550px}}
+@media(max-width:650px){header{height:auto;min-height:64px;padding:10px 12px}.brand strong{font-size:12px}.top-actions button{font-size:10px;padding:7px}.layout{height:auto;display:flex;flex-direction:column}.canvas-wrap{order:0;min-height:500px}.sidebar{order:1;border-right:0;border-top:1px solid var(--line)}.right{order:2;display:block}.catalog{grid-template-columns:repeat(4,1fr)}.catalog button{font-size:10px}.toolbar{height:auto;min-height:48px}.tip{display:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">⌂</div><div><strong>VIRTUAL INTERIOR DESIGNER</strong><small>3D ROOM PLANNER · INTERYER LOYIHALASH</small></div></div>
+ <div class="top-actions"><button id="newBtn">＋ Yangi xona</button><button id="saveProject">Saqlash</button><button class="primary" id="exportBtn">⬇ PNG yuklash</button></div>
+</header>
+<div class="layout">
+ <aside class="sidebar">
+  <div class="section"><div class="section-title">MEBEL KATALOGI <span class="pill">3D</span></div>
+   <div class="catalog" id="catalog">
+    <button data-type="sofa"><span class="ico">🛋️</span>Divan</button><button data-type="chair"><span class="ico">🪑</span>Stul</button>
+    <button data-type="bed"><span class="ico">🛏️</span>Karavot</button><button data-type="table"><span class="ico">▤</span>Stol</button>
+    <button data-type="wardrobe"><span class="ico">🚪</span>Shkaf</button><button data-type="tv"><span class="ico">📺</span>Televizor</button>
+    <button data-type="plant"><span class="ico">🪴</span>Gul</button><button data-type="lamp"><span class="ico">💡</span>Chiroq</button>
+    <button data-type="rug"><span class="ico">▧</span>Gilam</button><button data-type="shelf"><span class="ico">▥</span>Javon</button>
+    <button data-type="door"><span class="ico">🚪</span>Eshik</button><button data-type="window"><span class="ico">▣</span>Deraza</button>
+   </div><p class="muted">Mebel tanlang — 3D xona ichiga qo‘shiladi. Tanlangan obyektni pol ustida sudrab joyini o‘zgartiring.</p>
+  </div>
+  <div class="divider"></div>
+  <div class="section"><div class="section-title">LOYIHADAGI OBYEKTLAR <span class="pill" id="count">0 ta</span></div><div id="objectList"><div class="empty-note">Hozircha mebel qo‘shilmagan.</div></div></div>
+  <div class="divider"></div>
+  <div class="section"><div class="section-title">KO‘RINISH</div><div class="grid2"><button class="smallbtn" id="view3d">3D ko‘rinish</button><button class="smallbtn" id="viewTop">Tepadan</button></div><p class="muted">Sichqonchaning chap tugmasi bilan aylantiring, g‘ildirak bilan yaqinlashtiring.</p></div>
+ </aside>
+
+ <main class="canvas-wrap">
+  <div class="toolbar"><div class="toolgroup"><button id="orbitBtn">◉ Aylantirish</button><button id="moveBtn" class="primary">↔ Ko‘chirish</button><button id="deleteSelected" class="warn">O‘chirish</button></div><div class="toolgroup"><button id="resetCamera">Kamerani tiklash</button></div></div>
+  <div id="viewport"><div class="toast" id="toast"></div><div class="status" id="status">3D xona tayyor · 1 birlik = 1 metr</div><div class="tip">Chap tugma: aylantirish · G‘ildirak: zoom · Mebel: sudrash</div></div>
+ </main>
+
+ <aside class="sidebar right">
+  <div class="section"><div class="section-title">XONA O‘LCHAMLARI <span class="pill">metr</span></div>
+   <div class="grid3">
+    <div class="field"><label>Eni</label><input id="roomW" type="number" min="2" max="20" step=".1" value="5"></div>
+    <div class="field"><label>Uzunligi</label><input id="roomL" type="number" min="2" max="20" step=".1" value="6"></div>
+    <div class="field"><label>Balandligi</label><input id="roomH" type="number" min="2" max="6" step=".1" value="2.8"></div>
+   </div><button class="primary full" id="applyRoom">Xona o‘lchamini qo‘llash</button>
+   <p class="muted">Masalan: eni 5 m, uzunligi 6 m, balandligi 2.8 m. O‘lchamlarni xohlagan vaqtda almashtirish mumkin.</p>
+  </div>
+  <div class="divider"></div>
+  <div class="section"><div class="section-title">TANLANGAN MEBEL</div><div id="noSelection" class="empty-note">Mebelni tanlasangiz, uning o‘lchamlari shu yerda ko‘rinadi.</div>
+   <div id="props" style="display:none">
+    <div id="selectedTitle">Divan</div>
+    <div class="grid3">
+     <div class="field"><label>Eni (sm)</label><input id="objW" type="number" min="10" max="1000" value="180"></div>
+     <div class="field"><label>Bo‘yi (sm)</label><input id="objD" type="number" min="10" max="1000" value="85"></div>
+     <div class="field"><label>Balandligi (sm)</label><input id="objH" type="number" min="10" max="1000" value="85"></div>
+    </div>
+    <div class="field"><label>Burilish <span id="rotText">0°</span></label><input id="objRot" type="range" min="0" max="360" value="0"></div>
+    <div class="field"><label>Rang</label><input id="objColor" type="color" value="#557ca8"></div>
+    <div class="field"><label>Material</label><select id="material"><option value="standard">Oddiy</option><option value="wood">Yog‘och</option><option value="metal">Metall</option><option value="fabric">Mato</option><option value="glass">Shisha</option></select></div>
+    <button class="primary full" id="applyObject">O‘lcham va rangni qo‘llash</button>
+   </div>
+  </div>
+  <div class="divider"></div>
+  <div class="section"><div class="section-title">XONA DIZAYNI</div>
+   <div class="field"><label>Devor rangi</label><input type="color" id="wallColor" value="#e7e5df"></div>
+   <div class="field"><label>Pol rangi</label><input type="color" id="floorColor" value="#b88d62"></div>
+   <div class="field"><label>Shift rangi</label><input type="color" id="ceilingColor" value="#f4f4f1"></div>
+   <div class="field"><label>Yoritish</label><input id="lightPower" type="range" min="0.4" max="2.5" step=".1" value="1.4"></div>
+   <button class="full" id="resetDesign">Dizayn ranglarini tiklash</button>
+  </div>
+ </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), viewport=$('viewport');
+if(!window.THREE){$('status').textContent='Three.js yuklanmadi. Internet aloqasini tekshiring.';return}
+const scene=new THREE.Scene();scene.background=new THREE.Color('#101a2a');
+const camera=new THREE.PerspectiveCamera(48,1,.1,1000);camera.position.set(8,7,10);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;viewport.appendChild(renderer.domElement);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x5b6473,1.15));
+const sun=new THREE.DirectionalLight(0xffffff,1.4);sun.position.set(-5,10,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+let room={w:5,l:6,h:2.8},roomGroup=new THREE.Group(),furniture=[],selected=null,dragging=null,moveMode=true;
+scene.add(roomGroup);
+const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const mats={wall:mat('#e7e5df'),floor:mat('#b88d62'),ceiling:mat('#f4f4f1')};
+function box(parent,w,h,d,material,x=0,y=0,z=0){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function rebuildRoom(){
+ while(roomGroup.children.length){let o=roomGroup.children.pop();if(o.geometry)o.geometry.dispose()}
+ const {w,l,h}=room;
+ box(roomGroup,w,.12,l,mats.floor,0,-.06,0);
+ box(roomGroup,w,h,.10,mats.wall,0,h/2,-l/2);
+ box(roomGroup,.10,h,l,mats.wall,-w/2,h/2,0);
+ box(roomGroup,.10,h,l,mats.wall,w/2,h/2,0);
+ box(roomGroup,w,.10,l,mats.ceiling,0,h,0);
+ // floor grid
+ const grid=new THREE.GridHelper(Math.max(w,l),Math.max(2,Math.round(Math.max(w,l)*2)),0x73849b,0x64758a);grid.position.y=.008;roomGroup.add(grid);
+ // back wall window and trim
+ const win=box(roomGroup,Math.min(1.6,w*.38),1.05,.035,mat('#83b8d4',.25,.15),0,Math.min(h-0.9,1.75),-l/2+.07);
+ const frame=mat('#f5f5f1');box(roomGroup,Math.min(1.7,w*.4),.07,.06,frame,0,win.position.y+.56,-l/2+.04);box(roomGroup,Math.min(1.7,w*.4),.07,.06,frame,0,win.position.y-.56,-l/2+.04);
+ box(roomGroup,.06,1.15,.06,frame,0,win.position.y,-l/2+.04);
+ // doorway opening simulated by door panel on right wall
+ box(roomGroup,.04,2.05,.9,mat('#8b6548'),w/2-.08,1.03,l*.25);
+ furniture.forEach(o=>{scene.remove(o.group);});furniture.forEach(o=>scene.add(o.group));
+}
+function makeFurniture(type){
+ const g=new THREE.Group(),c=new THREE.Group();g.add(c);let color='#557ca8',w=1.8,d=.85,h=.85,label='Divan';
+ const wood=()=>mat(color,.65),dark=mat('#344154'),soft=()=>mat(color,.95);
+ const cube=(a,b,cc,m,x,y,z)=>box(c,a,b,cc,m,x,y,z);
+ if(type==='sofa'){label='Divan';w=1.9;d=.85;h=.8;cube(w*.9,.28,d*.82,soft(),0,.22,0);cube(w,.55,.22,soft(),0,.53,-d*.36);cube(.2,.55,d*.8,soft(),-w*.46,.47,0);cube(.2,.55,d*.8,soft(),w*.46,.47,0);for(let x of [-.65,.65])cube(.1,.15,.1,dark,x,.08,.25)}
+ if(type==='chair'){label='Stul';w=.55;d=.55;h=.9;cube(.52,.12,.5,wood(),0,.48,0);cube(.52,.55,.12,wood(),0,.77,-.2);for(let x of [-.2,.2])for(let z of [-.18,.18])cube(.07,.45,.07,dark,x,.22,z)}
+ if(type==='bed'){label='Karavot';w=1.6;d=2;h=.55;cube(w,.28,d,wood(),0,.2,0);cube(w*.96,.18,d*.86,mat('#f0e9dc'),0,.42,.02);cube(w,.85,.12,wood(),0,.75,-d*.46);for(let x of [-.48,.48])cube(.58,.16,.35,mat('#fffaf0'),x,.58,-.65)}
+ if(type==='table'){label='Stol';w=1.2;d=.7;h=.76;cube(w,.1,d,wood(),0,.72,0);for(let x of [-.48,.48])for(let z of [-.25,.25])cube(.08,.68,.08,dark,x,.34,z)}
+ if(type==='wardrobe'){label='Shkaf';w=1.2;d=.58;h=2;cube(w,h,d,wood(),0,h/2,0);cube(.025,h*.88,.025,mat('#d9d3c8'),0,h/2,.3);for(let x of [-.35,.35]){let knob=new THREE.Mesh(new THREE.SphereGeometry(.035,12,12),mat('#d5b56b'));knob.position.set(x,.95,.31);c.add(knob)}}
+ if(type==='tv'){label='Televizor';w=1.3;d=.12;h=.8;cube(w,h,.07,mat('#151b24',.25),0,1,0);cube(w*.92,h*.88,.02,mat('#344b62',.2),0,1,.05);cube(.12,.3,.12,dark,0,.4,0);cube(.5,.05,.25,dark,0,.22,0)}
+ if(type==='plant'){label='Gul';w=.55;d=.55;h=1.25;let pot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.28,.4,20),mat('#bd7856'));pot.position.y=.2;c.add(pot);let stem= new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.65,8),mat('#46734c'));stem.position.y=.68;c.add(stem);for(let i=0;i<7;i++){let leaf=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),mat(i%2?'#4d9a63':'#6aaa68'));leaf.scale.set(1,.45,.7);leaf.position.set(Math.sin(i*2.4)*.22,.75+i%3*.12,Math.cos(i*2.4)*.2);c.add(leaf)}}
+ if(type==='lamp'){label='Chiroq';w=.4;d=.4;h=1.7;cube(.12,1.25,.12,dark,0,.62,0);let shade=new THREE.Mesh(new THREE.ConeGeometry(.28,.4,24,1,true),mat('#e8d7a8'));shade.position.y=1.48;c.add(shade);let bulb=new THREE.PointLight(0xffe5b2,1.2,4);bulb.position.y=1.35;c.add(bulb)}
+ if(type==='rug'){label='Gilam';w=2;d=1.5;h=.03;cube(w,.025,d,soft(),0,.02,0)}
+ if(type==='shelf'){label='Javon';w=1.1;d=.35;h=1.7;cube(w,h,.1,wood(),0,h/2,0);for(let y of [.35,.8,1.25])cube(w,.055,d,wood(),0,y,.12)}
+ if(type==='door'){label='Eshik';w=.9;d=.08;h=2.05;cube(w,h,.07,mat('#986d4c'),0,h/2,0);cube(.04,.04,.04,mat('#d6b66d'),.32,1,0)}
+ if(type==='window'){label='Deraza';w=1.3;d=.08;h=1;cube(w,h,.06,mat('#8bc5e4',.2),0,1,0);for(let x of [-w/2,w/2])cube(.05,h+.08,.08,mat('#eeeae0'),x,1,0);cube(w+.08,.05,.08,mat('#eeeae0'),0,1.5,0);cube(w+.08,.05,.08,mat('#eeeae0'),0,.5,0)}
+ const o={type,label,group:g,core:c,w,d,h,color,rot:0,x:0,z:0};g.position.set(0,0,0);g.userData.owner=o;
+ furniture.push(o);scene.add(g);select(o);renderList();return o;
+}
+function select(o){if(selected)selected.group.traverse(n=>{if(n.material&&n.material.emissive)n.material.emissive.setHex(0)});selected=o;
+ $('noSelection').style.display=o?'none':'block';$('props').style.display=o?'block':'none';
+ if(o){$('selectedTitle').textContent=o.label;$('objW').value=Math.round(o.w*100);$('objD').value=Math.round(o.d*100);$('objH').value=Math.round(o.h*100);$('objRot').value=o.rot;$('rotText').textContent=o.rot+'°';$('objColor').value=o.color}
+ renderList();$('status').textContent=o?o.label+' tanlandi · o‘lchamlar santimetrda':'3D xona tayyor · 1 birlik = 1 metr';
+}
+function renderList(){ $('count').textContent=furniture.length+' ta';$('objectList').innerHTML='';if(!furniture.length){$('objectList').innerHTML='<div class="empty-note">Hozircha mebel qo‘shilmagan.</div>';return}
+ furniture.forEach((o,i)=>{let b=document.createElement('div');b.className='object-row'+(o===selected?' active':'');b.innerHTML='<span>'+(i+1)+'. '+o.label+'</span><span>›</span>';b.onclick=()=>select(o);$('objectList').appendChild(b)})}
+function updateObject(){if(!selected)return;let o=selected;o.w=Math.max(.1,+$('objW').value/100);o.d=Math.max(.1,+$('objD').value/100);o.h=Math.max(.1,+$('objH').value/100);o.rot=+$('objRot').value;o.color=$('objColor').value;
+ o.core.scale.set(o.w/Math.max(o.w,1),1,o.d/Math.max(o.d,1)); // dimensions are represented by object group scale below
+ // Rebuild geometry proportionally from default size using scale
+ const defaults={sofa:[1.9,.85,.8],chair:[.55,.55,.9],bed:[1.6,2,.55],table:[1.2,.7,.76],wardrobe:[1.2,.58,2],tv:[1.3,.12,.8],plant:[.55,.55,1.25],lamp:[.4,.4,1.7],rug:[2,1.5,.03],shelf:[1.1,.35,1.7],door:[.9,.08,2.05],window:[1.3,.08,1]};
+ let a=defaults[o.type];o.group.scale.set(o.w/a[0],o.h/a[2],o.d/a[1]);o.group.rotation.y=o.rot*Math.PI/180;
+ o.core.traverse(n=>{if(n.isMesh&&n.material&&n.material.color){if(n.material.roughness>.5 && n.material.color.getHexString()=== '557ca8')n.material.color.set(o.color)}});
+}
+$('catalog').addEventListener('click',e=>{let b=e.target.closest('button[data-type]');if(b)makeFurniture(b.dataset.type)});
+$('applyObject').onclick=()=>{if(!selected)return;updateObject();renderList()};
+['objW','objD','objH','objColor'].forEach(id=>$(id).addEventListener('change',()=>{if(selected){updateObject();}}));
+$('objRot').oninput=()=>{if(selected){selected.rot=+$('objRot').value;$('rotText').textContent=selected.rot+'°';selected.group.rotation.y=selected.rot*Math.PI/180}};
+$('deleteSelected').onclick=()=>{if(!selected)return;scene.remove(selected.group);furniture=furniture.filter(o=>o!==selected);select(null)};
+$('applyRoom').onclick=()=>{room.w=Math.max(2,Math.min(20,+$('roomW').value||5));room.l=Math.max(2,Math.min(20,+$('roomL').value||6));room.h=Math.max(2,Math.min(6,+$('roomH').value||2.8));rebuildRoom();camera.position.set(room.w*1.5,room.h*2,room.l*1.7);controls.target.set(0,room.h/2,0);};
+$('wallColor').oninput=e=>{mats.wall.color.set(e.target.value)};
+$('floorColor').oninput=e=>{mats.floor.color.set(e.target.value)};
+$('ceilingColor').oninput=e=>{mats.ceiling.color.set(e.target.value)};
+$('lightPower').oninput=e=>{sun.intensity=+e.target.value};
+$('resetDesign').onclick=()=>{$('wallColor').value='#e7e5df';$('floorColor').value='#b88d62';$('ceilingColor').value='#f4f4f1';mats.wall.color.set('#e7e5df');mats.floor.color.set('#b88d62');mats.ceiling.color.set('#f4f4f1')};
+$('viewTop').onclick=()=>{camera.position.set(0,Math.max(room.w,room.l)*2,0.01);controls.target.set(0,0,0)};
+$('view3d').onclick=()=>{camera.position.set(room.w*1.5,room.h*2,room.l*1.7);controls.target.set(0,room.h/2,0)};
+$('resetCamera').onclick=()=>$('view3d').click();
+$('orbitBtn').onclick=()=>{moveMode=false;$('orbitBtn').classList.add('primary');$('moveBtn').classList.remove('primary')};
+$('moveBtn').onclick=()=>{moveMode=true;$('moveBtn').classList.add('primary');$('orbitBtn').classList.remove('primary')};
+$('newBtn').onclick=()=>{if(!confirm('Yangi xona ochilsinmi? Mavjud mebellar o‘chadi.'))return;furniture.forEach(o=>scene.remove(o.group));furniture=[];select(null);$('roomW').value=5;$('roomL').value=6;$('roomH').value=2.8;$('applyRoom').click()};
+$('saveProject').onclick=()=>{let data={room,furniture:furniture.map(o=>({type:o.type,w:o.w,d:o.d,h:o.h,x:o.group.position.x,z:o.group.position.z,rot:o.rot,color:o.color}))};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='interyer-loyiha.json';a.click();URL.revokeObjectURL(a.href);toast('Loyiha JSON fayl sifatida saqlandi')};
+$('exportBtn').onclick=()=>{renderer.render(scene,camera);let a=document.createElement('a');a.download='3d-xona-dizayni.png';a.href=renderer.domElement.toDataURL('image/png');a.click();toast('3D ko‘rinish PNG sifatida yuklandi')};
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
+function pointer(e){let r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera)}
+renderer.domElement.addEventListener('pointerdown',e=>{if(!moveMode)return;pointer(e);let hits=ray.intersectObjects(furniture.flatMap(o=>o.group.children),true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.owner)o=o.parent;let owner=o?.userData.owner||hits[0].object.parent?.parent?.userData.owner;if(owner){select(owner);if(ray.ray.intersectPlane(plane,hit)){dragging={o:owner,dx:owner.group.position.x-hit.x,dz:owner.group.position.z-hit.z};controls.enabled=false}}else select(null)}else select(null)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;pointer(e);if(ray.ray.intersectPlane(plane,hit)){dragging.o.group.position.x=Math.max(-room.w/2+.25,Math.min(room.w/2-.25,hit.x+dragging.dx));dragging.o.group.position.z=Math.max(-room.l/2+.25,Math.min(room.l/2-.25,hit.z+dragging.dz))}});
+window.addEventListener('pointerup',()=>{dragging=null;controls.enabled=true});
+function resize(){let w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+window.addEventListener('resize',resize);resize();rebuildRoom();$('view3d').click();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+})();
+</script>
+</body></html>
